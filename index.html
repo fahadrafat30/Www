@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GrillMaster AI — Smart Cooking Companion</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            flame: {
+              50:  '#fff7ed',
+              100: '#ffedd5',
+              200: '#fed7aa',
+              300: '#fdba74',
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+              800: '#9a3412',
+              900: '#7c2d12',
+            },
+            coal: {
+              50:  '#f8f8f8',
+              100: '#e8e8e8',
+              200: '#d0d0d0',
+              300: '#a8a8a8',
+              400: '#737373',
+              500: '#505050',
+              600: '#383838',
+              700: '#282828',
+              800: '#1a1a1a',
+              900: '#111111',
+            }
+          },
+          animation: {
+            'pulse-fast': 'pulse 0.6s cubic-bezier(0.4,0,0.6,1) infinite',
+            'glow':       'glow 1.5s ease-in-out infinite alternate',
+          },
+          keyframes: {
+            glow: {
+              '0%':   { boxShadow: '0 0 6px #f97316, 0 0 12px #f9731633' },
+              '100%': { boxShadow: '0 0 20px #f97316, 0 0 40px #f9731666' },
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* ── Base reset & font ── */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: #111111;
+      color: #e8e8e8;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ── Flame gradient text ── */
+    .flame-text {
+      background: linear-gradient(135deg, #fb923c 0%, #f97316 50%, #ea580c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* ── Custom range slider ── */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: #383838;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f97316;
+      cursor: pointer;
+      box-shadow: 0 0 8px #f9731699;
+      transition: box-shadow 0.2s;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      box-shadow: 0 0 14px #f97316cc;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #f97316;
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 0 8px #f9731699;
+    }
+
+    /* ── Custom select ── */
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23f97316'%3E%3Cpath fill-rule='evenodd' d='M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z' clip-rule='evenodd'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1.25rem;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    /* ── Timer progress bar ── */
+    #timer-bar-fill {
+      transition: width 1s linear;
+      background: linear-gradient(90deg, #c2410c, #f97316, #fb923c);
+    }
+
+    /* ── Alert flash ── */
+    @keyframes flashBg {
+      0%, 100% { background-color: #1a1a1a; }
+      50%       { background-color: #7c2d1240; }
+    }
+    .flashing { animation: flashBg 0.7s ease-in-out infinite; }
+
+    /* ── Progress bar glow ── */
+    @keyframes barPulse {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: 0.6; }
+    }
+    .bar-pulse { animation: barPulse 0.6s ease-in-out infinite; }
+
+    /* ── Card ── */
+    .glass-card {
+      background: rgba(26,26,26,0.95);
+      border: 1px solid #2a2a2a;
+      backdrop-filter: blur(10px);
+    }
+
+    /* ── Doneness badge colors ── */
+    .badge-rare       { background:#7f1d1d; color:#fca5a5; }
+    .badge-medium-rare{ background:#92400e; color:#fde68a; }
+    .badge-medium     { background:#854d0e; color:#fef08a; }
+    .badge-medium-well{ background:#3b5a1a; color:#bbf7d0; }
+    .badge-well       { background:#1e3a5f; color:#bfdbfe; }
+    .badge-safe       { background:#14532d; color:#86efac; }
+
+    /* ── Step card ── */
+    .step-card {
+      border-left: 3px solid #f97316;
+      background: #1e1e1e;
+    }
+
+    /* ── Smooth fade-in for results ── */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeSlideUp 0.4s ease forwards; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #1a1a1a; }
+    ::-webkit-scrollbar-thumb { background: #383838; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #f97316; }
+
+    /* ── Notification bell dot ── */
+    .dot { animation: blink 1s step-start infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+  </style>
+</head>
+<body class="dark">
+
+<!-- ══════════════════ HEADER ══════════════════ -->
+<header class="sticky top-0 z-50 glass-card border-b border-coal-700 px-4 py-3">
+  <div class="max-w-6xl mx-auto flex items-center justify-between">
+    <!-- Logo -->
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-flame-500 to-flame-700 flex items-center justify-center shadow-lg">
+        <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 2C9 5 6 8 6 12a6 6 0 0012 0c0-4-3-7-6-10zm0 16a4 4 0 01-4-4c0-2.5 2-5 4-7 2 2 4 4.5 4 7a4 4 0 01-4 4z"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="font-bold text-lg leading-none flame-text">GrillMaster AI</h1>
+        <p class="text-xs text-coal-400 leading-none mt-0.5">Smart Cooking Companion</p>
+      </div>
+    </div>
+    <!-- Tagline (desktop) -->
+    <p class="hidden md:block text-sm text-coal-400">Exact times · temperatures · techniques</p>
+    <!-- Temp unit toggle -->
+    <div class="flex items-center gap-2 bg-coal-800 rounded-full p-1 border border-coal-700">
+      <button id="btn-f" onclick="setUnit('F')"
+        class="px-3 py-1 rounded-full text-sm font-semibold transition-all duration-200 bg-flame-600 text-white">°F</button>
+      <button id="btn-c" onclick="setUnit('C')"
+        class="px-3 py-1 rounded-full text-sm font-semibold transition-all duration-200 text-coal-400">°C</button>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════════════ MAIN ══════════════════ -->
+<main class="max-w-6xl mx-auto px-4 py-6 lg:py-10">
+  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+    <!-- ══ LEFT: INPUT FORM ══ -->
+    <section class="lg:col-span-2 glass-card rounded-2xl p-6 border border-coal-700 h-fit">
+      <h2 class="text-xl font-bold mb-5 flex items-center gap-2">
+        <span class="w-7 h-7 rounded-md bg-flame-600/20 flex items-center justify-center">
+          <!-- sliders icon -->
+          <svg class="w-4 h-4 text-flame-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+          </svg>
+        </span>
+        Configure Your Cook
+      </h2>
+
+      <form id="grill-form" class="space-y-5" onsubmit="return false;">
+
+        <!-- Cooking Method -->
+        <div>
+          <label class="block text-sm font-medium text-coal-300 mb-1.5">Cooking Method</label>
+          <select id="method" onchange="onMethodChange()"
+            class="w-full bg-coal-800 border border-coal-600 text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-flame-500 focus:ring-1 focus:ring-flame-500 transition-colors">
+            <option value="">— Select method —</option>
+            <option value="pan">Pan Searing</option>
+            <option value="gas">Gas Grill</option>
+            <option value="charcoal">Charcoal Grill</option>
+            <option value="smoker">Smoker</option>
+            <option value="electric">Electric Grill</option>
+            <option value="oven">Oven / Roast</option>
+          </select>
+        </div>
+
+        <!-- Protein -->
+        <div>
+          <label class="block text-sm font-medium text-coal-300 mb-1.5">Meat / Protein</label>
+          <select id="protein" onchange="onProteinChange()"
+            class="w-full bg-coal-800 border border-coal-600 text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-flame-500 focus:ring-1 focus:ring-flame-500 transition-colors">
+            <option value="">— Select protein —</option>
+            <option value="beef_steak">Beef — Steak</option>
+            <option value="beef_burger">Beef — Burger</option>
+            <option value="pork_chop">Pork — Chops</option>
+            <option value="pork_ribs">Pork — Ribs</option>
+            <option value="pork_pulled">Pork — Pulled / Shoulder</option>
+            <option value="chicken_breast">Chicken — Breasts</option>
+            <option value="chicken_thigh">Chicken — Thighs</option>
+            <option value="chicken_whole">Chicken — Whole Bird</option>
+            <option value="fish_salmon">Fish — Salmon</option>
+            <option value="fish_white">Fish — Whitefish (Cod/Tilapia)</option>
+            <option value="lamb_chop">Lamb — Chops / Rack</option>
+            <option value="lamb_leg">Lamb — Leg</option>
+          </select>
+        </div>
+
+        <!-- Thickness slider -->
+        <div id="thickness-section">
+          <label class="block text-sm font-medium text-coal-300 mb-1.5">
+            Thickness / Size
+            <span id="thickness-label" class="text-flame-400 font-semibold ml-2">1.0 in</span>
+          </label>
+          <input type="range" id="thickness" min="0.5" max="3" step="0.25" value="1"
+            oninput="onThicknessChange()" class="w-full mb-1" />
+          <div class="flex justify-between text-xs text-coal-500 mt-1">
+            <span>0.5 in</span><span>1.5 in</span><span>3 in</span>
+          </div>
+          <!-- Unit note for smoker / whole bird -->
+          <p id="thickness-note" class="text-xs text-coal-400 mt-1.5 hidden"></p>
+        </div>
+
+        <!-- Doneness -->
+        <div>
+          <label class="block text-sm font-medium text-coal-300 mb-1.5">Target Doneness</label>
+          <select id="doneness"
+            class="w-full bg-coal-800 border border-coal-600 text-white rounded-xl px-4 py-3 text-sm focus:outline-none focus:border-flame-500 focus:ring-1 focus:ring-flame-500 transition-colors">
+            <option value="">— Select protein first —</option>
+          </select>
+          <!-- Safety callout -->
+          <div id="safety-note" class="hidden mt-2 flex items-start gap-2 bg-amber-900/30 border border-amber-700/40 rounded-lg px-3 py-2">
+            <svg class="w-4 h-4 text-amber-400 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+            </svg>
+            <p id="safety-text" class="text-xs text-amber-300"></p>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <button type="button" onclick="generateResults()"
+          class="w-full bg-gradient-to-r from-flame-600 to-flame-500 hover:from-flame-500 hover:to-flame-400
+                 text-white font-bold py-3.5 rounded-xl transition-all duration-200
+                 shadow-lg shadow-flame-900/50 hover:shadow-flame-700/50 hover:scale-[1.02] active:scale-[0.98]
+                 flex items-center justify-center gap-2 text-base">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          Get Cooking Plan
+        </button>
+      </form>
+    </section>
+
+    <!-- ══ RIGHT: RESULTS ══ -->
+    <section class="lg:col-span-3 space-y-5">
+
+      <!-- Empty state -->
+      <div id="empty-state" class="glass-card rounded-2xl p-10 border border-coal-700 flex flex-col items-center justify-center text-center min-h-[320px]">
+        <div class="w-20 h-20 rounded-full bg-coal-800 flex items-center justify-center mb-5">
+          <svg class="w-10 h-10 text-coal-600" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2C9 5 6 8 6 12a6 6 0 0012 0c0-4-3-7-6-10zm0 16a4 4 0 01-4-4c0-2.5 2-5 4-7 2 2 4 4.5 4 7a4 4 0 01-4 4z"/>
+          </svg>
+        </div>
+        <h3 class="text-lg font-semibold text-coal-500 mb-2">Ready to Cook</h3>
+        <p class="text-sm text-coal-600 max-w-xs">Configure your cooking method, protein, and preferences — then hit <strong class="text-flame-600">Get Cooking Plan</strong> for precise guidance.</p>
+      </div>
+
+      <!-- Results card (hidden until generated) -->
+      <div id="results-card" class="hidden fade-in">
+
+        <!-- ── Temp & Time Summary ── -->
+        <div id="summary-card" class="glass-card rounded-2xl p-5 border border-coal-700">
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <p id="result-title" class="font-bold text-lg"></p>
+              <p id="result-subtitle" class="text-sm text-coal-400 mt-0.5"></p>
+            </div>
+            <span id="doneness-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"></span>
+          </div>
+
+          <!-- Stats grid -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-coal-800 rounded-xl p-3 border border-coal-700">
+              <p class="text-xs text-coal-400 mb-1">Pull Temp</p>
+              <p id="stat-pull" class="text-xl font-bold text-flame-400"></p>
+              <p class="text-xs text-coal-500">Remove from heat</p>
+            </div>
+            <div class="bg-coal-800 rounded-xl p-3 border border-coal-700">
+              <p class="text-xs text-coal-400 mb-1">Final Temp</p>
+              <p id="stat-final" class="text-xl font-bold text-emerald-400"></p>
+              <p class="text-xs text-coal-500">After resting</p>
+            </div>
+            <div class="bg-coal-800 rounded-xl p-3 border border-coal-700">
+              <p class="text-xs text-coal-400 mb-1">Cook Time</p>
+              <p id="stat-time" class="text-xl font-bold text-sky-400"></p>
+              <p class="text-xs text-coal-500">Est. total</p>
+            </div>
+            <div class="bg-coal-800 rounded-xl p-3 border border-coal-700">
+              <p class="text-xs text-coal-400 mb-1">Rest Time</p>
+              <p id="stat-rest" class="text-xl font-bold text-violet-400"></p>
+              <p class="text-xs text-coal-500">Before slicing</p>
+            </div>
+          </div>
+
+          <!-- Carryover warning -->
+          <div class="mt-4 flex items-start gap-3 bg-flame-900/20 border border-flame-800/40 rounded-xl px-4 py-3">
+            <svg class="w-5 h-5 text-flame-500 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-11a1 1 0 10-2 0v3a1 1 0 102 0V7zm-1 7a1 1 0 100-2 1 1 0 000 2z"/>
+            </svg>
+            <div>
+              <p class="text-sm font-semibold text-flame-400">Carryover Cooking</p>
+              <p id="carryover-text" class="text-xs text-coal-300 mt-0.5"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Visual Readiness Guide ── -->
+        <div class="glass-card rounded-2xl p-5 border border-coal-700">
+          <h3 class="font-semibold mb-3 flex items-center gap-2 text-coal-200">
+            <svg class="w-4 h-4 text-flame-500" fill="currentColor" viewBox="0 0 20 20">
+              <path d="M10 12a2 2 0 100-4 2 2 0 000 4z"/>
+              <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd"/>
+            </svg>
+            Visual Readiness Guide
+          </h3>
+          <p id="visual-guide" class="text-sm text-coal-300 leading-relaxed"></p>
+        </div>
+
+        <!-- ── Setup Instructions ── -->
+        <div class="glass-card rounded-2xl p-5 border border-coal-700">
+          <h3 class="font-semibold mb-3 flex items-center gap-2 text-coal-200">
+            <svg class="w-4 h-4 text-flame-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M5 15l4 4L19 9"/>
+            </svg>
+            Step-by-Step Instructions
+          </h3>
+          <div id="steps-list" class="space-y-2"></div>
+        </div>
+
+        <!-- ── Interactive Timer ── -->
+        <div id="timer-card" class="glass-card rounded-2xl p-5 border border-coal-700">
+          <h3 class="font-semibold mb-4 flex items-center gap-2 text-coal-200">
+            <svg class="w-4 h-4 text-flame-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Countdown Timer
+          </h3>
+
+          <!-- Phase tabs -->
+          <div id="phase-tabs" class="flex gap-2 mb-4 overflow-x-auto pb-1"></div>
+
+          <!-- Timer display -->
+          <div id="timer-display"
+            class="text-center py-6 rounded-xl bg-coal-800 border border-coal-700 mb-4 transition-colors duration-300">
+            <div id="timer-phase-label" class="text-xs font-semibold text-coal-400 uppercase tracking-widest mb-2">Ready</div>
+            <div id="timer-digits" class="text-5xl font-mono font-bold text-flame-400 tabular-nums">--:--</div>
+            <div id="timer-message" class="text-sm text-coal-400 mt-2 min-h-[1.25rem]"></div>
+          </div>
+
+          <!-- Progress bar -->
+          <div class="w-full h-3 bg-coal-800 rounded-full overflow-hidden mb-4 border border-coal-700">
+            <div id="timer-bar-fill" class="h-full rounded-full" style="width:100%"></div>
+          </div>
+
+          <!-- Controls -->
+          <div class="flex gap-3 justify-center">
+            <button onclick="timerStart()"
+              class="px-5 py-2.5 bg-flame-600 hover:bg-flame-500 text-white rounded-xl font-semibold text-sm transition-all flex items-center gap-1.5 shadow-md shadow-flame-900/50">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"/>
+              </svg>
+              Start
+            </button>
+            <button onclick="timerPause()"
+              class="px-5 py-2.5 bg-coal-700 hover:bg-coal-600 text-white rounded-xl font-semibold text-sm transition-all flex items-center gap-1.5 border border-coal-600">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm4-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/>
+              </svg>
+              Pause
+            </button>
+            <button onclick="timerReset()"
+              class="px-5 py-2.5 bg-coal-700 hover:bg-coal-600 text-white rounded-xl font-semibold text-sm transition-all flex items-center gap-1.5 border border-coal-600">
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/>
+              </svg>
+              Reset
+            </button>
+          </div>
+
+          <!-- Alert banner (hidden) -->
+          <div id="timer-alert" class="hidden mt-4 rounded-xl px-4 py-3 text-center border border-flame-600 flashing">
+            <p id="timer-alert-text" class="font-bold text-flame-300 text-lg"></p>
+          </div>
+        </div>
+
+      </div><!-- /results-card -->
+    </section>
+  </div><!-- /grid -->
+</main>
+
+<!-- Footer -->
+<footer class="text-center py-6 text-xs text-coal-600 border-t border-coal-800 mt-8">
+  <p>GrillMaster AI — Always use a calibrated meat thermometer. Internal temperatures are the final authority on food safety.</p>
+</footer>
+
+<!-- ══════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════════ -->
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  SECTION 1: STATE
+// ═══════════════════════════════════════════════════════════════
+let tempUnit = 'F';           // 'F' or 'C'
+let timerInterval = null;     // setInterval handle
+let timerRemaining = 0;       // seconds remaining in current phase
+let timerTotal = 0;           // total seconds for current phase (for progress bar)
+let timerRunning = false;
+let currentPhaseIndex = 0;    // which phase is active in timerPhases[]
+let timerPhases = [];         // array of {label, seconds, alert} objects
+let currentResults = null;    // last generated result object
+
+// ═══════════════════════════════════════════════════════════════
+//  SECTION 2: DATA TABLES
+//  All temperatures stored in °F internally; converted on display.
+//  Cook times are in MINUTES per INCH of thickness (scalable).
+//  For smoker/whole birds, a fixed-range time in minutes is used.
+// ═══════════════════════════════════════════════════════════════
+const DONENESS_OPTIONS = {
+  // proteins that support rare→well-done
+  beef_steak:     ['rare','medium_rare','medium','medium_well','well_done'],
+  beef_burger:    ['medium','medium_well','well_done'],   // burgers: never rare (ground meat safety)
+  lamb_chop:      ['rare','medium_rare','medium','medium_well','well_done'],
+  lamb_leg:       ['rare','medium_rare','medium','medium_well','well_done'],
+  // proteins with safe/optimal only
+  pork_chop:      ['safe_juicy','well_done'],
+  pork_ribs:      ['fall_off_bone'],
+  pork_pulled:    ['pull_tender'],
+  chicken_breast: ['safe_juicy'],
+  chicken_thigh:  ['safe_crispy'],
+  chicken_whole:  ['safe_full'],
+  fish_salmon:    ['medium','well_done'],
+  fish_white:     ['well_done'],
+};
+
+const DONENESS_LABELS = {
+  rare:          { label:'Rare',          badgeClass:'badge-rare'        },
+  medium_rare:   { label:'Medium-Rare',   badgeClass:'badge-medium-rare' },
+  medium:        { label:'Medium',        badgeClass:'badge-medium'      },
+  medium_well:   { label:'Medium-Well',   badgeClass:'badge-medium-well' },
+  well_done:     { label:'Well-Done',     badgeClass:'badge-well'        },
+  safe_juicy:    { label:'Safe & Juicy',  badgeClass:'badge-safe'        },
+  safe_crispy:   { label:'Safe & Crispy', badgeClass:'badge-safe'        },
+  safe_full:     { label:'Safe & Done',   badgeClass:'badge-safe'        },
+  fall_off_bone: { label:'Fall-Off-Bone', badgeClass:'badge-safe'        },
+  pull_tender:   { label:'Pull-Tender',   badgeClass:'badge-safe'        },
+};
+
+const SAFETY_NOTES = {
+  beef_burger:    'Ground beef must reach 160°F (71°C) — pathogens from the surface mix throughout when ground.',
+  pork_chop:      'USDA-safe pork is 145°F (63°C) + 3-min rest. Pink in the center is perfectly fine.',
+  pork_ribs:      'Ribs are done by tenderness/bend, not just temp. Target 195–205°F for fall-off-bone.',
+  pork_pulled:    'Pulled pork requires 195–205°F to break down collagen into gelatin.',
+  chicken_breast: 'Poultry MUST reach 165°F (74°C) internal temperature for food safety.',
+  chicken_thigh:  'Poultry MUST reach 165°F (74°C) internal temperature. Dark meat is best at 175°F+ for texture.',
+  chicken_whole:  'Thermometer in the thigh (not touching bone). Both breast and thigh must hit 165°F.',
+  fish_salmon:    'FDA recommends 145°F for fish. Many chefs pull salmon at 125–130°F for restaurant-style texture.',
+  fish_white:     'Whitefish at 145°F — flesh should be opaque and flake easily with a fork.',
+};
+
+// Main data object: [protein][doneness] → { pullF, finalF, restMin, visual, minsPerInch, fixedMins }
+// minsPerInch: cook-time = thickness_inches * minsPerInch (per side if applicable)
+// fixedMins: [min, max] for proteins where thickness is irrelevant (ribs, whole bird, pulled pork)
+const COOK_DATA = {
+  beef_steak: {
+    rare:        { pullF:115, finalF:125, restMin:5,  minsPerInch:3.5, visual:"Cold red center, very soft and yielding to the touch — bounces back immediately when pressed. Exterior should have a deep mahogany sear crust." },
+    medium_rare: { pullF:125, finalF:135, restMin:5,  minsPerInch:4,   visual:"Warm red-to-pink center, springy with slight give like the base of your thumb. Crust is deep brown with a caramelized aroma." },
+    medium:      { pullF:135, finalF:145, restMin:7,  minsPerInch:5,   visual:"Warm pink center fading to gray edges. Firm with moderate resistance. Juices run pale pink when pierced." },
+    medium_well: { pullF:145, finalF:155, restMin:7,  minsPerInch:6,   visual:"Slight blush of pink in the very center, mostly gray-brown. Firm throughout. Juices run nearly clear." },
+    well_done:   { pullF:155, finalF:165, restMin:5,  minsPerInch:7,   visual:"Gray-brown throughout with no pink. Very firm, tight texture. A small amount of clear juice may still be present." },
+  },
+  beef_burger: {
+    medium:      { pullF:150, finalF:160, restMin:3,  minsPerInch:5,   visual:"Juicy with just a hint of pink in the center. Patty holds together well. Sizzling crust on the outside." },
+    medium_well: { pullF:155, finalF:165, restMin:2,  minsPerInch:6,   visual:"Barely any pink remaining. Firm patty with clear juices. Good crust development." },
+    well_done:   { pullF:160, finalF:165, restMin:2,  minsPerInch:7,   visual:"Fully cooked through, no pink. Firm but should not be hockey-puck dry — pull at exact target temp." },
+  },
+  pork_chop: {
+    safe_juicy:  { pullF:138, finalF:145, restMin:5,  minsPerInch:5,   visual:"Pale blush pink in center — this is safe and desirable! Firm with slight give. Juices run clear-to-pale-pink." },
+    well_done:   { pullF:150, finalF:160, restMin:5,  minsPerInch:6,   visual:"Fully white/tan center, firm throughout. Still moist if you pull at the right time. Juices run clear." },
+  },
+  pork_ribs: {
+    fall_off_bone:{ pullF:195, finalF:205, restMin:15, fixedMins:[180,270], visual:"Meat pulls cleanly from bone with light pressure. Perform the 'bend test': lift rack from one end with tongs — it should bow and crack on the surface. Probe should slide in like butter." },
+  },
+  pork_pulled: {
+    pull_tender:  { pullF:195, finalF:205, restMin:30, fixedMins:[360,480], visual:"Bone wiggles freely and slides out with a gentle twist. Meat shreds apart with two forks with zero resistance. Surface bark is deep mahogany-black and crunchy." },
+  },
+  chicken_breast: {
+    safe_juicy:  { pullF:158, finalF:165, restMin:5,  minsPerInch:6,   visual:"Opaque white throughout — no translucency. Juices run completely clear when pierced at the thickest point. Surface is golden-brown and pulling slightly away from edges." },
+  },
+  chicken_thigh: {
+    safe_crispy: { pullF:165, finalF:175, restMin:5,  minsPerInch:7,   visual:"Deeply golden-brown skin, crispy when tapped. Meat is golden-tan, no pink at the bone. Juices run clear. Dark meat benefits from higher temps — it only gets better." },
+  },
+  chicken_whole: {
+    safe_full:   { pullF:158, finalF:165, restMin:20, fixedMins:[60,120], visual:"Skin is deep golden-brown and crispy. Legs wiggle freely in their sockets. Juices from thigh run clear. Thermometer in thigh (away from bone) reads target temp." },
+  },
+  fish_salmon: {
+    medium:      { pullF:120, finalF:130, restMin:2,  minsPerInch:4,   visual:"Translucent, almost jelly-like center with opaque edges — restaurant style. Flesh flakes gently but holds together. Deep pink color retained. Press with finger: gives easily." },
+    well_done:   { pullF:138, finalF:145, restMin:2,  minsPerInch:5,   visual:"Fully opaque throughout, flakes easily with a fork. Lighter pink color. Skin (if on) should be crispy and lift cleanly from flesh." },
+  },
+  fish_white: {
+    well_done:   { pullF:138, finalF:145, restMin:2,  minsPerInch:5,   visual:"Completely opaque, bright white flesh that flakes into large clean pieces with a fork. No translucency. Skin (if on) is golden and releases from the pan cleanly." },
+  },
+  lamb_chop: {
+    rare:        { pullF:115, finalF:125, restMin:5,  minsPerInch:3.5, visual:"Vibrant red center, very soft. Rich, gamey aroma. Sear crust should be dark mahogany — lamb loves high heat. Springy to the touch." },
+    medium_rare: { pullF:125, finalF:135, restMin:5,  minsPerInch:4,   visual:"Pink-red center, warm throughout. Sear is deep brown. Aromatic with lamb fat rendering nicely. Slight give when pressed." },
+    medium:      { pullF:135, finalF:145, restMin:5,  minsPerInch:5,   visual:"Pink center fading to gray. Firm but yielding. Fat is rendered and slightly crispy on the edges." },
+    medium_well: { pullF:145, finalF:155, restMin:5,  minsPerInch:6,   visual:"Just a hint of blush. Fully firm. Fat cap rendered and browned. Juices almost clear." },
+    well_done:   { pullF:155, finalF:165, restMin:5,  minsPerInch:7,   visual:"Gray-brown throughout. Very firm. Fat fully rendered. Serve with sauce to compensate for moisture loss." },
+  },
+  lamb_leg: {
+    rare:        { pullF:115, finalF:125, restMin:15, fixedMins:[40,60],  visual:"Red-pink throughout. Serve thin slices from the outside working inward — outer slices will be more done for guests who prefer it." },
+    medium_rare: { pullF:125, finalF:135, restMin:15, fixedMins:[50,75],  visual:"Rosy pink center with well-browned exterior. Juices run pink-red. Carve across the grain for tenderness." },
+    medium:      { pullF:135, finalF:145, restMin:15, fixedMins:[65,90],  visual:"Pink fading at edges. Juices pale pink. Excellent for a crowd — most guests are happy here." },
+    medium_well: { pullF:145, finalF:155, restMin:15, fixedMins:[75,100], visual:"Very light blush, mostly tan. Firm. Carve thin — the meat will be tight." },
+    well_done:   { pullF:155, finalF:165, restMin:15, fixedMins:[90,120], visual:"Tan-gray throughout. Very firm. Rest longer than usual to redistribute moisture." },
+  },
+};
+
+// Method-specific setup instructions
+// Returns an array of step strings.
+// Params: method (string), protein (string), doneness (string), data (cook data row)
+const METHOD_SETUP = {
+  pan: (protein, doneness, data) => {
+    const isDark = ['chicken_thigh','chicken_breast'].includes(protein);
+    return [
+      "Pat protein completely dry with paper towels — moisture is the enemy of a sear.",
+      "Season generously with kosher salt and black pepper (at least 30 min before, or right before cooking — never in between).",
+      "Place a cast iron or stainless steel pan over HIGH heat for 3–4 minutes until it starts to lightly smoke.",
+      "Add a high-smoke-point oil (avocado, grapeseed, or refined coconut) — a thin coat.",
+      isDark ? "Add protein skin-side DOWN. Press gently to ensure full contact." : "Add protein. Do not move for 60–90 seconds to allow crust to form.",
+      "Sear undisturbed until a deep mahogany crust releases naturally from the pan.",
+      "Flip and sear the second side. Add butter, garlic, and thyme for basting in the final 60 seconds.",
+      `Target pull temp: ${fmtTemp(data.pullF)}. Remove and tent loosely with foil.`,
+    ];
+  },
+  gas: (protein, doneness, data) => [
+    "Preheat gas grill on HIGH for 10–15 minutes with lid closed until grates reach 500°F+ (260°C+).",
+    "Clean grates with a wire brush, then oil them using tongs and a folded paper towel dipped in oil.",
+    "Set up two-zone cooking: leave one side on HIGH, turn the other side to LOW or OFF.",
+    "Sear protein over the HIGH zone — do not move for at least 2 minutes per side to get grill marks.",
+    "If flare-ups occur, move protein to the cooler zone temporarily.",
+    "Use a probe thermometer — do not rely solely on time. Pull at " + fmtTemp(data.pullF) + ".",
+    "Rest on a cutting board, tented loosely with foil.",
+  ],
+  charcoal: (protein, doneness, data) => [
+    "Light a full chimney starter of lump charcoal or briquettes (~100 briquettes). Wait until coals are ashed over (20–25 min).",
+    "SET UP TWO-ZONE FIRE: Pour all coals to one side. Place grate on top and close lid for 5 min to heat up.",
+    "The hot zone for searing (direct heat) should reach ~600°F (315°C). Use the cool zone for indirect cooking on thick cuts.",
+    "Grill protein over direct heat first to develop crust — move to cool zone to finish to target temp.",
+    "Keep lid closed as much as possible to maintain temperature. Every peek drops temp by 50°F.",
+    `Remove at ${fmtTemp(data.pullF)} — carryover will carry it to ${fmtTemp(data.finalF)} while resting.`,
+  ],
+  smoker: (protein, doneness, data) => {
+    const wood = smokingWood(protein);
+    return [
+      `Set smoker to 225°F (107°C) — this low-and-slow temp maximizes smoke penetration and collagen breakdown.`,
+      `Wood recommendation: ${wood}. Pre-soak chunks (not chips) for 30 min to slow combustion.`,
+      "Season protein with a dry rub (salt, pepper, paprika, garlic powder) the night before for a deeper bark.",
+      "Place protein fat-side UP on the smoker rack. Insert probe thermometer before closing the lid.",
+      "Spritz with apple juice or cider vinegar every 60–90 minutes after the first 2 hours to keep bark moist.",
+      "Expect a 'stall' around 150–165°F where evaporative cooling plateaus — this is normal. Power through.",
+      `Wrap in butcher paper (Texas crutch) at the stall to push through faster if needed.`,
+      `Pull at ${fmtTemp(data.pullF)} and wrap tightly in butcher paper, then a towel. Rest in a cooler for ${data.restMin} min.`,
+    ];
+  },
+  electric: (protein, doneness, data) => [
+    "Preheat electric grill to MAXIMUM setting for 10 minutes with lid closed.",
+    "Lightly brush grill plates with high-smoke-point oil to prevent sticking.",
+    "Pat protein dry and season well. Electric grills retain moisture more than open grills — drying is key.",
+    "Place protein and close lid. Electric grills cook both sides simultaneously — halve the estimated time.",
+    `Cook until internal temperature reaches ${fmtTemp(data.pullF)}.`,
+    "Rest protein on a plate tented with foil before serving.",
+  ],
+  oven: (protein, doneness, data) => {
+    const isSlow = ['pork_ribs','pork_pulled','chicken_whole'].includes(protein);
+    const temp = isSlow ? '275°F (135°C)' : '400°F (205°C)';
+    return [
+      `Preheat oven to ${temp}. Place a wire rack inside a rimmed baking sheet for airflow.`,
+      isSlow ? "For low-and-slow: wrap ribs/shoulder tightly in foil with a splash of liquid (apple juice, broth)." : "Pat protein dry and season generously. Let it reach near room temperature (~30 min out of fridge).",
+      isSlow ? "Cook low and slow, then unwrap for the final 30–45 min to develop a bark/crust." : "Place protein on wire rack — this allows hot air to circulate underneath for even cooking.",
+      "Insert an oven-safe probe thermometer to monitor without opening the door.",
+      isSlow ? "Optionally finish under broiler (HIGH) for 3–5 minutes for a crispy bark." : "For a crust: sear in a skillet first, then transfer to oven to finish (reverse sear method).",
+      `Pull at ${fmtTemp(data.pullF)} and rest before slicing.`,
+    ];
+  },
+};
+
+function smokingWood(protein) {
+  const map = {
+    beef_steak:'hickory or mesquite', beef_burger:'mesquite or oak', beef:'hickory or mesquite',
+    pork_ribs:'applewood or cherry', pork_pulled:'hickory or pecan', pork_chop:'applewood or pecan',
+    chicken_breast:'applewood or cherry', chicken_thigh:'pecan or applewood', chicken_whole:'pecan or cherry',
+    fish_salmon:'alder or applewood', fish_white:'alder or cherry',
+    lamb_chop:'oak or hickory', lamb_leg:'oak or rosemary wood',
+  };
+  return map[protein] || map[protein.split('_')[0]] || 'hickory';
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SECTION 3: UTILITY FUNCTIONS
+// ═══════════════════════════════════════════════════════════════
+function toC(f) { return Math.round((f - 32) * 5 / 9); }
+
+function fmtTemp(f) {
+  if (tempUnit === 'C') return toC(f) + '°C';
+  return f + '°F';
+}
+
+function setUnit(unit) {
+  tempUnit = unit;
+  document.getElementById('btn-f').className =
+    unit === 'F'
+      ? 'px-3 py-1 rounded-full text-sm font-semibold transition-all duration-200 bg-flame-600 text-white'
+      : 'px-3 py-1 rounded-full text-sm font-semibold transition-all duration-200 text-coal-400';
+  document.getElementById('btn-c').className =
+    unit === 'C'
+      ? 'px-3 py-1 rounded-full text-sm font-semibold transition-all duration-200 bg-flame-600 text-white'
+      : 'px-3 py-1 rounded-full text-sm font-semibold transition-all duration-200 text-coal-400';
+  // Re-render results if we have them
+  if (currentResults) renderResults(currentResults);
+}
+
+function fmtTime(totalMinutes) {
+  if (totalMinutes < 60) return totalMinutes + ' min';
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
+function fmtSeconds(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SECTION 4: FORM LOGIC — dynamic dropdowns
+// ═══════════════════════════════════════════════════════════════
+function onMethodChange() {
+  // Optionally pre-select protein based on method? No — just clear results.
+  clearResults();
+}
+
+function onProteinChange() {
+  const protein = document.getElementById('protein').value;
+  const donenessEl = document.getElementById('doneness');
+  const safetyDiv  = document.getElementById('safety-note');
+  const safetyText = document.getElementById('safety-text');
+  const thicknessNote = document.getElementById('thickness-note');
+  const thicknessSection = document.getElementById('thickness-section');
+
+  clearResults();
+
+  // Rebuild doneness dropdown
+  donenessEl.innerHTML = '<option value="">— Select doneness —</option>';
+  if (!protein) return;
+
+  const options = DONENESS_OPTIONS[protein] || [];
+  options.forEach(key => {
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = DONENESS_LABELS[key].label;
+    donenessEl.appendChild(opt);
+  });
+
+  // Auto-select if only one option
+  if (options.length === 1) donenessEl.value = options[0];
+
+  // Safety note
+  if (SAFETY_NOTES[protein]) {
+    safetyText.textContent = SAFETY_NOTES[protein];
+    safetyDiv.classList.remove('hidden');
+  } else {
+    safetyDiv.classList.add('hidden');
+  }
+
+  // Adjust thickness section for proteins that use fixed times
+  const sampleData = COOK_DATA[protein];
+  const firstKey   = Object.keys(sampleData)[0];
+  const hasFixed   = !!sampleData[firstKey].fixedMins;
+
+  if (hasFixed) {
+    // Show section but update slider label to represent weight/size
+    thicknessNote.textContent = 'For this protein, time is estimated by total weight/size — the slider adjusts ±15% from the baseline estimate.';
+    thicknessNote.classList.remove('hidden');
+  } else {
+    thicknessNote.classList.add('hidden');
+  }
+
+  thicknessSection.classList.remove('hidden');
+}
+
+function onThicknessChange() {
+  const val    = parseFloat(document.getElementById('thickness').value);
+  const label  = document.getElementById('thickness-label');
+  if (tempUnit === 'C') {
+    label.textContent = (val * 2.54).toFixed(1) + ' cm';
+  } else {
+    label.textContent = val.toFixed(2).replace(/\.?0+$/, '') + ' in';
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SECTION 5: GENERATE RESULTS
+// ═══════════════════════════════════════════════════════════════
+function generateResults() {
+  const method    = document.getElementById('method').value;
+  const protein   = document.getElementById('protein').value;
+  const doneness  = document.getElementById('doneness').value;
+  const thickness = parseFloat(document.getElementById('thickness').value);
+
+  // Validation
+  if (!method || !protein || !doneness) {
+    showValidationError(!method ? 'method' : !protein ? 'protein' : 'doneness');
+    return;
+  }
+
+  const data = COOK_DATA[protein]?.[doneness];
+  if (!data) {
+    alert('Combination not found. Please select valid options.');
+    return;
+  }
+
+  // Calculate cook time
+  let cookMin, cookMinRange;
+  if (data.fixedMins) {
+    // Scale by thickness slider (used as a size multiplier: 0.5–3 → 0.75–1.25x)
+    const sizeMultiplier = 0.75 + ((thickness - 0.5) / 2.5) * 0.5;
+    cookMin = Math.round(data.fixedMins[0] * sizeMultiplier);
+    cookMinRange = Math.round(data.fixedMins[1] * sizeMultiplier);
+  } else {
+    // minsPerInch × thickness gives one-side time; most proteins need two sides
+    const sides = needsFlip(protein) ? 2 : 1;
+    cookMin = Math.round(data.minsPerInch * thickness * sides);
+    cookMinRange = null;
+  }
+
+  // Build result object
+  currentResults = {
+    method, protein, doneness, thickness,
+    data, cookMin, cookMinRange,
+    totalLabel: DONENESS_LABELS[doneness].label,
+    badgeClass: DONENESS_LABELS[doneness].badgeClass,
+    methodLabel: methodLabel(method),
+    proteinLabel: proteinLabel(protein),
+  };
+
+  renderResults(currentResults);
+}
+
+function needsFlip(protein) {
+  // Smoker/oven proteins cooked on all sides via ambient heat — no explicit flip
+  // Steaks/chops on grill/pan need flip. For our timing formula, we account for
+  // "total cook time" already in minsPerInch (already total, not per-side).
+  return false; // minsPerInch already represents total cook time
+}
+
+function renderResults(r) {
+  const { method, protein, doneness, thickness, data, cookMin, cookMinRange } = r;
+
+  // Show/hide panels
+  document.getElementById('empty-state').classList.add('hidden');
+  const rc = document.getElementById('results-card');
+  rc.classList.remove('hidden');
+  rc.classList.add('fade-in');
+
+  // Title
+  document.getElementById('result-title').textContent = `${r.proteinLabel} — ${r.methodLabel}`;
+  document.getElementById('result-subtitle').textContent =
+    data.fixedMins ? 'Large cut / weight-based timing' : `${thickness.toFixed(2).replace(/\.?0+$/,'')}″ thick`;
+
+  // Badge
+  const badge = document.getElementById('doneness-badge');
+  badge.textContent = r.totalLabel;
+  badge.className = `px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${r.badgeClass}`;
+
+  // Stats
+  document.getElementById('stat-pull').textContent  = fmtTemp(data.pullF);
+  document.getElementById('stat-final').textContent = fmtTemp(data.finalF);
+  document.getElementById('stat-time').textContent  = cookMinRange
+    ? fmtTime(cookMin) + '–' + fmtTime(cookMinRange)
+    : fmtTime(cookMin);
+  document.getElementById('stat-rest').textContent  = data.restMin + ' min';
+
+  // Carryover text
+  const carry = data.finalF - data.pullF;
+  document.getElementById('carryover-text').textContent =
+    `Pull the meat at ${fmtTemp(data.pullF)} and it will rise approximately ${carry}°${tempUnit === 'F' ? 'F' : 'C'} `
+    + `during the ${data.restMin}-minute rest, reaching a final eating temperature of ${fmtTemp(data.finalF)}. `
+    + `Tent loosely with foil — don't wrap tightly or steam will soften the crust.`;
+
+  // Visual guide
+  document.getElementById('visual-guide').textContent = data.visual;
+
+  // Steps
+  const stepsEl = document.getElementById('steps-list');
+  stepsEl.innerHTML = '';
+  const stepFn = METHOD_SETUP[method];
+  const steps  = stepFn ? stepFn(protein, doneness, data) : ['No specific instructions available for this method.'];
+  steps.forEach((step, i) => {
+    const div = document.createElement('div');
+    div.className = 'step-card rounded-lg px-4 py-3 flex gap-3 items-start';
+    div.innerHTML = `
+      <span class="shrink-0 w-6 h-6 rounded-full bg-flame-700/40 text-flame-400 text-xs font-bold flex items-center justify-center">${i+1}</span>
+      <p class="text-sm text-coal-300 leading-relaxed">${escHtml(step)}</p>`;
+    stepsEl.appendChild(div);
+  });
+
+  // Timer phases
+  buildTimerPhases(r);
+
+  // Scroll results into view on mobile
+  if (window.innerWidth < 1024) {
+    setTimeout(() => rc.scrollIntoView({ behavior:'smooth', block:'nearest' }), 100);
+  }
+}
+
+function buildTimerPhases(r) {
+  const { data, cookMin, cookMinRange } = r;
+  const midCook = cookMinRange ? Math.round((cookMin + cookMinRange) / 2) : cookMin;
+
+  // For flip-based proteins, split into two searing phases
+  const isLargeCut = !!data.fixedMins;
+
+  if (isLargeCut) {
+    timerPhases = [
+      { label:'Cook',  seconds: midCook * 60,   alert:'Check temp — wrap if stalling!' },
+      { label:'Rest',  seconds: data.restMin*60, alert:'✅ Rest complete — slice and serve!' },
+    ];
+  } else if (['beef_steak','beef_burger','pork_chop','lamb_chop','fish_salmon','fish_white','chicken_breast','chicken_thigh'].includes(r.protein)) {
+    const half = Math.round(midCook / 2 * 60);
+    timerPhases = [
+      { label:'Side 1', seconds: half,              alert:'🔄 Flip Now! Turn meat over.' },
+      { label:'Side 2', seconds: half,              alert:'🌡 Check temp — remove at ' + fmtTemp(data.pullF) },
+      { label:'Rest',   seconds: data.restMin * 60, alert:'✅ Rest complete — slice and serve!' },
+    ];
+  } else {
+    timerPhases = [
+      { label:'Cook',  seconds: midCook * 60,    alert:'🌡 Check temp — target ' + fmtTemp(data.pullF) },
+      { label:'Rest',  seconds: data.restMin*60, alert:'✅ Ready to serve!' },
+    ];
+  }
+
+  timerReset();
+  buildPhaseTabs();
+}
+
+function buildPhaseTabs() {
+  const tabs = document.getElementById('phase-tabs');
+  tabs.innerHTML = '';
+  timerPhases.forEach((phase, i) => {
+    const btn = document.createElement('button');
+    btn.id = `tab-${i}`;
+    btn.textContent = phase.label;
+    btn.className   = i === 0
+      ? 'px-4 py-1.5 rounded-full text-sm font-semibold bg-flame-600 text-white transition-all whitespace-nowrap'
+      : 'px-4 py-1.5 rounded-full text-sm font-semibold bg-coal-700 text-coal-400 transition-all whitespace-nowrap border border-coal-600';
+    btn.onclick = () => jumpToPhase(i);
+    tabs.appendChild(btn);
+  });
+}
+
+function jumpToPhase(i) {
+  timerStop();
+  currentPhaseIndex = i;
+  timerRemaining    = timerPhases[i].seconds;
+  timerTotal        = timerPhases[i].seconds;
+  updateTimerDisplay();
+  updateTabHighlight();
+  document.getElementById('timer-alert').classList.add('hidden');
+  document.getElementById('timer-display').classList.remove('flashing');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SECTION 6: TIMER ENGINE
+// ═══════════════════════════════════════════════════════════════
+function timerStart() {
+  if (timerPhases.length === 0) return;
+  if (timerRunning) return;
+
+  // If at 0 and there's a next phase, advance
+  if (timerRemaining <= 0) {
+    if (currentPhaseIndex < timerPhases.length - 1) {
+      currentPhaseIndex++;
+      timerRemaining = timerPhases[currentPhaseIndex].seconds;
+      timerTotal     = timerPhases[currentPhaseIndex].seconds;
+      updateTabHighlight();
+      document.getElementById('timer-alert').classList.add('hidden');
+      document.getElementById('timer-display').classList.remove('flashing');
+    } else {
+      return; // all done
+    }
+  }
+
+  timerRunning = true;
+  document.getElementById('timer-phase-label').textContent = timerPhases[currentPhaseIndex].label;
+
+  timerInterval = setInterval(() => {
+    timerRemaining--;
+    updateTimerDisplay();
+
+    if (timerRemaining <= 0) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      onPhaseComplete();
+    }
+  }, 1000);
+}
+
+function timerPause() {
+  if (!timerRunning) return;
+  clearInterval(timerInterval);
+  timerRunning = false;
+}
+
+function timerStop() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+}
+
+function timerReset() {
+  timerStop();
+  currentPhaseIndex = 0;
+  if (timerPhases.length > 0) {
+    timerRemaining = timerPhases[0].seconds;
+    timerTotal     = timerPhases[0].seconds;
+  }
+  document.getElementById('timer-digits').textContent = timerPhases.length > 0
+    ? fmtSeconds(timerRemaining) : '--:--';
+  document.getElementById('timer-phase-label').textContent = 'Ready';
+  document.getElementById('timer-message').textContent = '';
+  document.getElementById('timer-bar-fill').style.width = '100%';
+  document.getElementById('timer-bar-fill').classList.remove('bar-pulse');
+  document.getElementById('timer-alert').classList.add('hidden');
+  document.getElementById('timer-display').classList.remove('flashing');
+  updateTabHighlight();
+}
+
+function updateTimerDisplay() {
+  document.getElementById('timer-digits').textContent = fmtSeconds(timerRemaining);
+  const pct = timerTotal > 0 ? (timerRemaining / timerTotal) * 100 : 0;
+  document.getElementById('timer-bar-fill').style.width = pct + '%';
+
+  // Last 30 seconds: pulse the bar
+  if (timerRemaining <= 30 && timerRemaining > 0) {
+    document.getElementById('timer-bar-fill').classList.add('bar-pulse');
+  } else {
+    document.getElementById('timer-bar-fill').classList.remove('bar-pulse');
+  }
+}
+
+function onPhaseComplete() {
+  const phase   = timerPhases[currentPhaseIndex];
+  const alertEl = document.getElementById('timer-alert');
+  const alertTx = document.getElementById('timer-alert-text');
+  const display = document.getElementById('timer-display');
+
+  alertTx.textContent = phase.alert;
+  alertEl.classList.remove('hidden');
+  display.classList.add('flashing');
+
+  // Request notification if permission granted
+  if (Notification.permission === 'granted') {
+    new Notification('GrillMaster AI', { body: phase.alert, icon: '' });
+  }
+
+  // Automatically advance to next phase after 3 sec
+  setTimeout(() => {
+    if (currentPhaseIndex < timerPhases.length - 1) {
+      alertEl.classList.add('hidden');
+      display.classList.remove('flashing');
+      currentPhaseIndex++;
+      timerRemaining = timerPhases[currentPhaseIndex].seconds;
+      timerTotal     = timerPhases[currentPhaseIndex].seconds;
+      document.getElementById('timer-phase-label').textContent = timerPhases[currentPhaseIndex].label;
+      updateTabHighlight();
+      updateTimerDisplay();
+      timerStart(); // auto-start next phase
+    }
+  }, 4000);
+}
+
+function updateTabHighlight() {
+  timerPhases.forEach((_, i) => {
+    const btn = document.getElementById(`tab-${i}`);
+    if (!btn) return;
+    btn.className = i === currentPhaseIndex
+      ? 'px-4 py-1.5 rounded-full text-sm font-semibold bg-flame-600 text-white transition-all whitespace-nowrap'
+      : 'px-4 py-1.5 rounded-full text-sm font-semibold bg-coal-700 text-coal-400 transition-all whitespace-nowrap border border-coal-600';
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SECTION 7: HELPERS
+// ═══════════════════════════════════════════════════════════════
+function clearResults() {
+  timerStop();
+  timerPhases = [];
+  currentResults = null;
+  document.getElementById('empty-state').classList.remove('hidden');
+  document.getElementById('results-card').classList.add('hidden');
+}
+
+function showValidationError(field) {
+  const el = document.getElementById(field === 'method' ? 'method' :
+             field === 'protein' ? 'protein' : 'doneness');
+  el.classList.add('border-red-500','ring-1','ring-red-500');
+  setTimeout(() => el.classList.remove('border-red-500','ring-1','ring-red-500'), 1500);
+}
+
+function methodLabel(m) {
+  const map = {pan:'Pan Searing', gas:'Gas Grill', charcoal:'Charcoal Grill',
+               smoker:'Smoker', electric:'Electric Grill', oven:'Oven/Roast'};
+  return map[m] || m;
+}
+
+function proteinLabel(p) {
+  const map = {
+    beef_steak:'Beef Steak', beef_burger:'Beef Burger', pork_chop:'Pork Chops',
+    pork_ribs:'Pork Ribs', pork_pulled:'Pulled Pork', chicken_breast:'Chicken Breast',
+    chicken_thigh:'Chicken Thighs', chicken_whole:'Whole Chicken',
+    fish_salmon:'Salmon', fish_white:'Whitefish', lamb_chop:'Lamb Chops', lamb_leg:'Lamb Leg'
+  };
+  return map[p] || p;
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════════════════
+//  SECTION 8: INIT
+// ═══════════════════════════════════════════════════════════════
+// Request notification permission early so timer alerts work
+if ('Notification' in window && Notification.permission === 'default') {
+  // Ask on first interaction to not be intrusive
+  document.body.addEventListener('click', function askNotif() {
+    Notification.requestPermission();
+    document.body.removeEventListener('click', askNotif);
+  }, { once: true });
+}
+
+// Initialize thickness label
+onThicknessChange();
+</script>
+</body>
+</html>
